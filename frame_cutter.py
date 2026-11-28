@@ -89,7 +89,8 @@ def show_image():
     try:
         loaded = load_image(path)
     except OSError:
-        status.set(f"Cannot open {os.path.basename(path)}")
+        print(f"Cannot open {path}")
+        advance()
         return
     image = loaded
     current_path = path
@@ -104,19 +105,17 @@ def show_image():
     set_frame((image.width - FRAME_SIZE) // 2, (image.height - FRAME_SIZE) // 2)
     status.set(f"{index + 1}/{len(files)}  {os.path.basename(path)}  {image.width}x{image.height}")
 
-def next_image():
+def advance():
     global index
-    index = (index + 1) % len(files)
+    index += 1
+    if index >= len(files):
+        root.destroy()
+        return
     show_image()
 
 def output_path():
     stem, ext = os.path.splitext(os.path.basename(current_path))
-    candidate = os.path.join(FOLDER, f"{stem}{SUFFIX}{ext}")
-    number = 2
-    while os.path.exists(candidate):
-        candidate = os.path.join(FOLDER, f"{stem}{SUFFIX}{number}{ext}")
-        number += 1
-    return candidate
+    return os.path.join(FOLDER, f"{stem}{SUFFIX}{ext}")
 
 def save_frame():
     frame = Image.new("RGB", (FRAME_SIZE, FRAME_SIZE), BACKGROUND)
@@ -128,7 +127,7 @@ def save_frame():
     except (OSError, ValueError) as error:
         status.set(f"Save failed: {error}")
         return
-    status.set(f"Saved {os.path.basename(path)}")
+    advance()
 
 def build_window():
     global root, canvas, status
@@ -139,13 +138,12 @@ def build_window():
     canvas.pack()
     bar = tk.Frame(root)
     bar.pack(fill="x", padx=8, pady=6)
-    tk.Button(bar, text="Save (Enter)", command=save_frame, takefocus=False).pack(side="left")
-    tk.Button(bar, text="Next (N)", command=next_image, takefocus=False).pack(side="left", padx=6)
+    tk.Button(bar, text="Save, next", command=save_frame, takefocus=False).pack(side="left")
     tk.Label(bar, textvariable=status).pack(side="left", padx=10)
     canvas.bind("<Button-1>", on_pointer)
     canvas.bind("<B1-Motion>", on_pointer)
     root.bind("<Return>", lambda event: save_frame())
-    root.bind("<n>", lambda event: next_image())
+    root.bind("<n>", lambda event: advance())
     for key, dx, dy in (("Left", -1, 0), ("Right", 1, 0), ("Up", 0, -1), ("Down", 0, 1)):
         root.bind(f"<{key}>", lambda event, dx=dx, dy=dy: nudge(dx * NUDGE_STEP, dy * NUDGE_STEP))
         root.bind(f"<Shift-{key}>", lambda event, dx=dx, dy=dy: nudge(dx * NUDGE_FAST, dy * NUDGE_FAST))
@@ -157,7 +155,7 @@ def main():
         print(f"No images found in {FOLDER}")
         return
     build_window()
-    show_image()
+    root.after(0, show_image)
     root.mainloop()
 
 if __name__ == "__main__":
