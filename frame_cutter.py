@@ -148,16 +148,21 @@ def write_frame(path):
         return False
     return True
 
+def save_take():
+    global take
+    path = output_path(take + 1)
+    if not write_frame(path):
+        return False
+    take += 1
+    status.set(f"Saved {os.path.basename(path)}")
+    return True
+
 def save_frame():
-    if write_frame(output_path("")):
+    if save_take():
         advance()
 
 def save_again():
-    global take
-    path = output_path(take + 1)
-    if write_frame(path):
-        take += 1
-        status.set(f"Saved {os.path.basename(path)}")
+    save_take()
 
 def build_window():
     global root, canvas, status, offset_text, offset_label
