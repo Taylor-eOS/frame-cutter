@@ -4,6 +4,7 @@ from PIL import Image, ImageOps, ImageTk
 
 FRAME_SIZE = 768
 FOLDER = os.path.dirname(os.path.abspath(__file__))
+OUTPUT_FOLDER = os.path.join(FOLDER, "output")
 SUFFIX = "_c"
 EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff")
 BACKGROUND = (255, 255, 255)
@@ -23,6 +24,7 @@ scale = 1.0
 pad = 0.0
 fx = 0
 fy = 0
+take = 0
 frame_id = None
 root = None
 canvas = None
@@ -84,7 +86,7 @@ def nudge(dx, dy):
     set_frame(fx + dx, fy + dy)
 
 def show_image():
-    global image, photo, scale, pad, frame_id, current_path
+    global image, photo, scale, pad, frame_id, current_path, take
     path = files[index]
     try:
         loaded = load_image(path)
@@ -94,6 +96,7 @@ def show_image():
         return
     image = loaded
     current_path = path
+    take = 0
     scale = compute_scale()
     pad = FRAME_SIZE / 2 * scale
     shown = image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))), Image.Resampling.LANCZOS)
@@ -113,21 +116,31 @@ def advance():
         return
     show_image()
 
-def output_path():
+def output_path(tag):
     stem, ext = os.path.splitext(os.path.basename(current_path))
-    return os.path.join(FOLDER, f"{stem}{SUFFIX}{ext}")
+    return os.path.join(OUTPUT_FOLDER, f"{stem}{SUFFIX}{tag}{ext}")
 
-def save_frame():
+def write_frame(path):
     frame = Image.new("RGB", (FRAME_SIZE, FRAME_SIZE), BACKGROUND)
     frame.paste(image, (-fx, -fy))
-    path = output_path()
     options = {"quality": JPEG_QUALITY} if path.lower().endswith((".jpg", ".jpeg")) else {}
     try:
         frame.save(path, **options)
     except (OSError, ValueError) as error:
         status.set(f"Save failed: {error}")
-        return
-    advance()
+        return False
+    return True
+
+def save_frame():
+    if write_frame(output_path("")):
+        advance()
+
+def save_again():
+    global take
+    path = output_path(take + 1)
+    if write_frame(path):
+        take += 1
+        status.set(f"Saved {os.path.basename(path)}")
 
 def build_window():
     global root, canvas, status
@@ -139,10 +152,12 @@ def build_window():
     bar = tk.Frame(root)
     bar.pack(fill="x", padx=8, pady=6)
     tk.Button(bar, text="Save, next", command=save_frame, takefocus=False).pack(side="left")
+    tk.Button(bar, text="Save, again", command=save_again, takefocus=False).pack(side="left", padx=(6, 0))
     tk.Label(bar, textvariable=status).pack(side="left", padx=10)
     canvas.bind("<Button-1>", on_pointer)
     canvas.bind("<B1-Motion>", on_pointer)
     root.bind("<Return>", lambda event: save_frame())
+    root.bind("<space>", lambda event: save_again())
     root.bind("<n>", lambda event: advance())
     for key, dx, dy in (("Left", -1, 0), ("Right", 1, 0), ("Up", 0, -1), ("Down", 0, 1)):
         root.bind(f"<{key}>", lambda event, dx=dx, dy=dy: nudge(dx * NUDGE_STEP, dy * NUDGE_STEP))
@@ -154,6 +169,7 @@ def main():
     if not files:
         print(f"No images found in {FOLDER}")
         return
+    os.makedirs(OUTPUT_FOLDER, exist_ok=True)
     build_window()
     root.after(0, show_image)
     root.mainloop()
