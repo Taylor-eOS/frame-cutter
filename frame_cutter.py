@@ -6,12 +6,12 @@ FRAME_SIZE = 768
 FOLDER = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_FOLDER = os.path.join(FOLDER, "output")
 SUFFIX = "_c"
-EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff")
+EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 BACKGROUND = (255, 255, 255)
 SCREEN_FRACTION_W = 0.9
 SCREEN_FRACTION_H = 0.8
-NUDGE_STEP = 1
-NUDGE_FAST = 10
+NUDGE_STEP = 2
+NUDGE_FAST = 5
 JPEG_QUALITY = 95
 FRAME_COLOR = "#ff2020"
 CANVAS_COLOR = "#505050"
@@ -174,8 +174,9 @@ def build_window():
     canvas.pack()
     bar = tk.Frame(root)
     bar.pack(fill="x", padx=8, pady=6)
-    tk.Button(bar, text="Save, next", command=save_frame, takefocus=False).pack(side="left")
-    tk.Button(bar, text="Save, again", command=save_again, takefocus=False).pack(side="left", padx=(6, 0))
+    tk.Button(bar, text="Next image", command=save_frame, takefocus=False).pack(side="left")
+    tk.Button(bar, text="Same again", command=save_again, takefocus=False).pack(side="left", padx=(6, 0))
+    tk.Button(bar, text="Skip", command=advance, takefocus=False).pack(side="left", padx=(6, 0))
     offset_label = tk.Label(bar, textvariable=offset_text, width=12, anchor="w")
     offset_label.pack(side="left", padx=(10, 0))
     tk.Label(bar, textvariable=status).pack(side="left", padx=10)
