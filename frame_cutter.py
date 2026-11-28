@@ -8,6 +8,7 @@ OUTPUT_FOLDER = os.path.join(FOLDER, "output")
 SUFFIX = "_c"
 EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 BACKGROUND = (255, 255, 255)
+PAD_TO_FRAME = False
 SCREEN_FRACTION_W = 0.9
 SCREEN_FRACTION_H = 0.8
 NUDGE_STEP = 2
@@ -137,13 +138,18 @@ def output_path(tag):
     stem, ext = os.path.splitext(os.path.basename(current_path))
     return os.path.join(OUTPUT_FOLDER, f"{stem}{SUFFIX}{tag}{ext}")
 
+def cut_frame():
+    if PAD_TO_FRAME:
+        frame = Image.new("RGB", (FRAME_SIZE, FRAME_SIZE), BACKGROUND)
+        frame.paste(image, (-fx, -fy))
+        return frame
+    return image.crop((max(fx, 0), max(fy, 0), min(fx + FRAME_SIZE, image.width), min(fy + FRAME_SIZE, image.height)))
+
 def write_frame(path):
-    frame = Image.new("RGB", (FRAME_SIZE, FRAME_SIZE), BACKGROUND)
-    frame.paste(image, (-fx, -fy))
     options = {"quality": JPEG_QUALITY} if path.lower().endswith((".jpg", ".jpeg")) else {}
     try:
-        frame.save(path, **options)
-    except (OSError, ValueError) as error:
+        cut_frame().save(path, **options)
+    except (OSError, ValueError, SystemError) as error:
         status.set(f"Save failed: {error}")
         return False
     return True
