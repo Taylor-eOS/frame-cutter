@@ -29,6 +29,21 @@ frame_id = None
 root = None
 canvas = None
 status = None
+offset_text = None
+offset_label = None
+
+def ask_frame_size():
+    global FRAME_SIZE
+    try:
+        answer = input(f"Frame size in pixels ({FRAME_SIZE}): ").strip()
+    except EOFError:
+        return
+    if not answer:
+        return
+    if answer.isdecimal() and int(answer) > 0:
+        FRAME_SIZE = int(answer)
+    else:
+        print(f"Invalid value, using {FRAME_SIZE}")
 
 def is_output(stem):
     head, sep, tail = stem.rpartition(SUFFIX)
@@ -72,6 +87,8 @@ def draw_frame():
     x1 = pad + fx * scale
     y1 = pad + fy * scale
     canvas.coords(frame_id, x1, y1, x1 + FRAME_SIZE * scale, y1 + FRAME_SIZE * scale)
+    offset_text.set(f"Y offset: {fy}")
+    offset_label.config(fg="#008000" if fy == 0 else "#c00000")
 
 def set_frame(x, y):
     global fx, fy
@@ -143,16 +160,19 @@ def save_again():
         status.set(f"Saved {os.path.basename(path)}")
 
 def build_window():
-    global root, canvas, status
+    global root, canvas, status, offset_text, offset_label
     root = tk.Tk()
     root.title("Frame cutter")
     status = tk.StringVar()
+    offset_text = tk.StringVar()
     canvas = tk.Canvas(root, bg=CANVAS_COLOR, highlightthickness=0, cursor="crosshair")
     canvas.pack()
     bar = tk.Frame(root)
     bar.pack(fill="x", padx=8, pady=6)
     tk.Button(bar, text="Save, next", command=save_frame, takefocus=False).pack(side="left")
     tk.Button(bar, text="Save, again", command=save_again, takefocus=False).pack(side="left", padx=(6, 0))
+    offset_label = tk.Label(bar, textvariable=offset_text, width=12, anchor="w")
+    offset_label.pack(side="left", padx=(10, 0))
     tk.Label(bar, textvariable=status).pack(side="left", padx=10)
     canvas.bind("<Button-1>", on_pointer)
     canvas.bind("<B1-Motion>", on_pointer)
@@ -169,6 +189,7 @@ def main():
     if not files:
         print(f"No images found in {FOLDER}")
         return
+    ask_frame_size()
     os.makedirs(OUTPUT_FOLDER, exist_ok=True)
     build_window()
     root.after(0, show_image)
