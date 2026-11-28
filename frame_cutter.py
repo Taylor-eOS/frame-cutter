@@ -1,0 +1,164 @@
+import os
+import tkinter as tk
+from PIL import Image, ImageOps, ImageTk
+
+FRAME_SIZE = 768
+FOLDER = os.path.dirname(os.path.abspath(__file__))
+SUFFIX = "_c"
+EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff")
+BACKGROUND = (255, 255, 255)
+SCREEN_FRACTION_W = 0.9
+SCREEN_FRACTION_H = 0.8
+NUDGE_STEP = 1
+NUDGE_FAST = 10
+JPEG_QUALITY = 95
+FRAME_COLOR = "#ff2020"
+CANVAS_COLOR = "#505050"
+files = []
+index = 0
+current_path = None
+image = None
+photo = None
+scale = 1.0
+pad = 0.0
+fx = 0
+fy = 0
+frame_id = None
+root = None
+canvas = None
+status = None
+
+def is_output(stem):
+    head, sep, tail = stem.rpartition(SUFFIX)
+    return bool(sep) and (tail == "" or tail.isdigit())
+
+def is_readable(path):
+    try:
+        with Image.open(path):
+            return True
+    except OSError:
+        return False
+
+def list_images():
+    result = []
+    for name in sorted(os.listdir(FOLDER)):
+        stem, ext = os.path.splitext(name)
+        path = os.path.join(FOLDER, name)
+        if ext.lower() in EXTENSIONS and not is_output(stem) and is_readable(path):
+            result.append(path)
+    return result
+
+def load_image(path):
+    with Image.open(path) as opened:
+        source = ImageOps.exif_transpose(opened).convert("RGBA")
+    flat = Image.new("RGB", source.size, BACKGROUND)
+    flat.paste(source, mask=source.getchannel("A"))
+    return flat
+
+def compute_scale():
+    max_w = root.winfo_screenwidth() * SCREEN_FRACTION_W
+    max_h = root.winfo_screenheight() * SCREEN_FRACTION_H
+    return min(max_w / (image.width + FRAME_SIZE), max_h / (image.height + FRAME_SIZE), 1.0)
+
+def clamp_frame():
+    global fx, fy
+    half = FRAME_SIZE // 2
+    fx = max(-half, min(fx, image.width - half))
+    fy = max(-half, min(fy, image.height - half))
+
+def draw_frame():
+    x1 = pad + fx * scale
+    y1 = pad + fy * scale
+    canvas.coords(frame_id, x1, y1, x1 + FRAME_SIZE * scale, y1 + FRAME_SIZE * scale)
+
+def set_frame(x, y):
+    global fx, fy
+    fx, fy = x, y
+    clamp_frame()
+    draw_frame()
+
+def on_pointer(event):
+    set_frame(round((event.x - pad) / scale - FRAME_SIZE / 2), round((event.y - pad) / scale - FRAME_SIZE / 2))
+
+def nudge(dx, dy):
+    set_frame(fx + dx, fy + dy)
+
+def show_image():
+    global image, photo, scale, pad, frame_id, current_path
+    path = files[index]
+    try:
+        loaded = load_image(path)
+    except OSError:
+        status.set(f"Cannot open {os.path.basename(path)}")
+        return
+    image = loaded
+    current_path = path
+    scale = compute_scale()
+    pad = FRAME_SIZE / 2 * scale
+    shown = image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))), Image.Resampling.LANCZOS)
+    photo = ImageTk.PhotoImage(shown)
+    canvas.config(width=round((image.width + FRAME_SIZE) * scale), height=round((image.height + FRAME_SIZE) * scale))
+    canvas.delete("all")
+    canvas.create_image(pad, pad, image=photo, anchor="nw")
+    frame_id = canvas.create_rectangle(0, 0, 0, 0, outline=FRAME_COLOR, width=2)
+    set_frame((image.width - FRAME_SIZE) // 2, (image.height - FRAME_SIZE) // 2)
+    status.set(f"{index + 1}/{len(files)}  {os.path.basename(path)}  {image.width}x{image.height}")
+
+def next_image():
+    global index
+    index = (index + 1) % len(files)
+    show_image()
+
+def output_path():
+    stem, ext = os.path.splitext(os.path.basename(current_path))
+    candidate = os.path.join(FOLDER, f"{stem}{SUFFIX}{ext}")
+    number = 2
+    while os.path.exists(candidate):
+        candidate = os.path.join(FOLDER, f"{stem}{SUFFIX}{number}{ext}")
+        number += 1
+    return candidate
+
+def save_frame():
+    frame = Image.new("RGB", (FRAME_SIZE, FRAME_SIZE), BACKGROUND)
+    frame.paste(image, (-fx, -fy))
+    path = output_path()
+    options = {"quality": JPEG_QUALITY} if path.lower().endswith((".jpg", ".jpeg")) else {}
+    try:
+        frame.save(path, **options)
+    except (OSError, ValueError) as error:
+        status.set(f"Save failed: {error}")
+        return
+    status.set(f"Saved {os.path.basename(path)}")
+
+def build_window():
+    global root, canvas, status
+    root = tk.Tk()
+    root.title("Frame cutter")
+    status = tk.StringVar()
+    canvas = tk.Canvas(root, bg=CANVAS_COLOR, highlightthickness=0, cursor="crosshair")
+    canvas.pack()
+    bar = tk.Frame(root)
+    bar.pack(fill="x", padx=8, pady=6)
+    tk.Button(bar, text="Save (Enter)", command=save_frame, takefocus=False).pack(side="left")
+    tk.Button(bar, text="Next (N)", command=next_image, takefocus=False).pack(side="left", padx=6)
+    tk.Label(bar, textvariable=status).pack(side="left", padx=10)
+    canvas.bind("<Button-1>", on_pointer)
+    canvas.bind("<B1-Motion>", on_pointer)
+    root.bind("<Return>", lambda event: save_frame())
+    root.bind("<n>", lambda event: next_image())
+    for key, dx, dy in (("Left", -1, 0), ("Right", 1, 0), ("Up", 0, -1), ("Down", 0, 1)):
+        root.bind(f"<{key}>", lambda event, dx=dx, dy=dy: nudge(dx * NUDGE_STEP, dy * NUDGE_STEP))
+        root.bind(f"<Shift-{key}>", lambda event, dx=dx, dy=dy: nudge(dx * NUDGE_FAST, dy * NUDGE_FAST))
+
+def main():
+    global files
+    files = list_images()
+    if not files:
+        print(f"No images found in {FOLDER}")
+        return
+    build_window()
+    show_image()
+    root.mainloop()
+
+if __name__ == "__main__":
+    main()
