@@ -1,20 +1,14 @@
 import os
 import math
 import tkinter as tk
-from PIL import Image, ImageOps, ImageTk
+from utils import add_button, create_window, fit_scale, list_images, load_image, make_photo, save_image
 
 MULTIPLE = 32
 FOLDER = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_NAME = "output"
-SUFFIX = "_c"
-EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
-BACKGROUND = (255, 255, 255)
-SCREEN_FRACTION_W = 0.9
-SCREEN_FRACTION_H = 0.8
-JPEG_QUALITY = 95
+SUFFIX = ""
 DRAWN_COLOR = "#ffd000"
 BOX_COLOR = "#ff2020"
-CANVAS_COLOR = "#505050"
 files = []
 index = 0
 saved = 0
@@ -31,41 +25,13 @@ final_id = None
 
 def ask_folder():
     global FOLDER
-    try:
-        answer = input(f"Folder with images ({FOLDER}): ").strip().strip("'\"")
-    except EOFError:
-        return True
-    if not answer:
-        return True
-    answer = os.path.abspath(os.path.expanduser(answer))
-    if not os.path.isdir(answer):
-        print(f"Not a folder: {answer}")
+    answer = input(f"Folder with images ({FOLDER}): ").strip().strip("'\"")
+    if answer:
+        FOLDER = os.path.abspath(os.path.expanduser(answer))
+    if not os.path.isdir(FOLDER):
+        print(f"Not a folder: {FOLDER}")
         return False
-    FOLDER = answer
     return True
-
-def is_readable(path):
-    try:
-        with Image.open(path):
-            return True
-    except OSError:
-        return False
-
-def list_images():
-    result = []
-    for name in sorted(os.listdir(FOLDER)):
-        ext = os.path.splitext(name)[1]
-        path = os.path.join(FOLDER, name)
-        if ext.lower() in EXTENSIONS and os.path.isfile(path) and is_readable(path):
-            result.append(path)
-    return result
-
-def load_image(path):
-    with Image.open(path) as opened:
-        source = ImageOps.exif_transpose(opened).convert("RGBA")
-    flat = Image.new("RGB", source.size, BACKGROUND)
-    flat.paste(source, mask=source.getchannel("A"))
-    return flat
 
 def load_reference():
     global reference, index
@@ -143,8 +109,7 @@ def cut_image(path):
         return None
     target = output_path(path)
     os.makedirs(os.path.dirname(target), exist_ok=True)
-    options = {"quality": JPEG_QUALITY} if target.lower().endswith((".jpg", ".jpeg")) else {}
-    reference.crop(fitted).save(target, **options)
+    save_image(reference.crop(fitted), target)
     return fitted
 
 def advance():
@@ -179,15 +144,11 @@ def skip():
 
 def build_window():
     global root, canvas, status
-    root = tk.Tk()
+    root, canvas, bar = create_window()
     status = tk.StringVar()
-    canvas = tk.Canvas(root, bg=CANVAS_COLOR, highlightthickness=0, cursor="crosshair")
-    canvas.pack()
-    bar = tk.Frame(root)
-    bar.pack(fill="x", padx=8, pady=6)
-    tk.Button(bar, text="Cut image", command=confirm, takefocus=False).pack(side="left")
-    tk.Button(bar, text="Skip", command=skip, takefocus=False).pack(side="left", padx=(6, 0))
-    tk.Button(bar, text="Clear", command=clear_box, takefocus=False).pack(side="left", padx=(6, 0))
+    add_button(bar, "Cut image", confirm)
+    add_button(bar, "Skip", skip)
+    add_button(bar, "Clear", clear_box)
     tk.Label(bar, textvariable=status).pack(side="left", padx=10)
     canvas.bind("<Button-1>", on_press)
     canvas.bind("<B1-Motion>", on_drag)
@@ -198,13 +159,10 @@ def show_reference():
     global photo, scale, drawn_id, final_id, box
     box = None
     root.title(f"Box cutter  {index + 1}/{len(files)}  {os.path.basename(files[index])}")
-    max_w = root.winfo_screenwidth() * SCREEN_FRACTION_W
-    max_h = root.winfo_screenheight() * SCREEN_FRACTION_H
-    scale = min(max_w / reference.width, max_h / reference.height, 1.0)
-    shown = reference.resize((max(1, round(reference.width * scale)), max(1, round(reference.height * scale))), Image.Resampling.LANCZOS)
-    photo = ImageTk.PhotoImage(shown)
+    scale = fit_scale(root, reference.width, reference.height)
+    photo = make_photo(reference, scale)
     canvas.delete("all")
-    canvas.config(width=shown.width, height=shown.height)
+    canvas.config(width=photo.width(), height=photo.height())
     canvas.create_image(0, 0, image=photo, anchor="nw")
     drawn_id = canvas.create_rectangle(0, 0, 0, 0, outline=DRAWN_COLOR, dash=(4, 4))
     final_id = canvas.create_rectangle(0, 0, 0, 0, outline=BOX_COLOR, width=2)
@@ -214,7 +172,7 @@ def main():
     global files
     if not ask_folder():
         return
-    files = list_images()
+    files = list_images(FOLDER)
     if not files:
         print(f"No images found in {FOLDER}")
         return
