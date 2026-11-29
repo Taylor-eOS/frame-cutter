@@ -1,12 +1,10 @@
 import os
 import math
 import tkinter as tk
-from utils import add_button, create_window, fit_scale, list_images, load_image, make_photo, save_image
+from utils import add_button, create_window, fit_scale, list_images, load_image, make_photo, output_path, save_image
 
 MULTIPLE = 32
 FOLDER = os.path.dirname(os.path.abspath(__file__))
-OUTPUT_NAME = "output"
-SUFFIX = ""
 DRAWN_COLOR = "#ffd000"
 BOX_COLOR = "#ff2020"
 files = []
@@ -99,17 +97,11 @@ def clear_box():
     box = None
     draw_box()
 
-def output_path(path):
-    stem, ext = os.path.splitext(os.path.basename(path))
-    return os.path.join(FOLDER, OUTPUT_NAME, f"{stem}{SUFFIX}{ext}")
-
 def cut_image(path):
     fitted = fit_box(reference.width, reference.height)
     if fitted is None:
         return None
-    target = output_path(path)
-    os.makedirs(os.path.dirname(target), exist_ok=True)
-    save_image(reference.crop(fitted), target)
+    save_image(reference.crop(fitted), output_path(path))
     return fitted
 
 def advance():
@@ -182,7 +174,7 @@ def main():
     build_window()
     show_reference()
     root.mainloop()
-    print(f"Saved {saved} of {len(files)} images to {os.path.join(FOLDER, OUTPUT_NAME)}")
+    print(f"Saved {saved} of {len(files)} images to {FOLDER}")
 
 if __name__ == "__main__":
     main()

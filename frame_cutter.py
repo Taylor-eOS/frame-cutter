@@ -1,12 +1,10 @@
 import os
 import tkinter as tk
 from PIL import Image
-from utils import BACKGROUND, add_button, create_window, fit_scale, list_images, load_image, make_photo, save_image
+from utils import BACKGROUND, add_button, create_window, fit_scale, list_images, load_image, make_photo, output_path, save_image
 
 FRAME_SIZE = 768
 FOLDER = os.path.dirname(os.path.abspath(__file__))
-OUTPUT_FOLDER = os.path.join(FOLDER, "output")
-SUFFIX = "_c"
 PAD_TO_FRAME = False
 NUDGE_STEP = 2
 NUDGE_FAST = 5
@@ -35,10 +33,6 @@ def ask_frame_size():
         FRAME_SIZE = int(answer)
     elif answer:
         print(f"Invalid value, using {FRAME_SIZE}")
-
-def is_output(stem):
-    _, sep, tail = stem.rpartition(SUFFIX)
-    return bool(sep) and (tail == "" or tail.isdigit())
 
 def compute_scale():
     return fit_scale(root, image.width + FRAME_SIZE, image.height + FRAME_SIZE)
@@ -98,10 +92,6 @@ def advance():
         return
     show_image()
 
-def output_path(tag):
-    stem, ext = os.path.splitext(os.path.basename(current_path))
-    return os.path.join(OUTPUT_FOLDER, f"{stem}{SUFFIX}{tag}{ext}")
-
 def cut_frame():
     if PAD_TO_FRAME:
         frame = Image.new("RGB", (FRAME_SIZE, FRAME_SIZE), BACKGROUND)
@@ -119,7 +109,7 @@ def write_frame(path):
 
 def save_take():
     global take
-    path = output_path(take + 1)
+    path = output_path(current_path, take + 1)
     if not write_frame(path):
         return False
     take += 1
@@ -156,12 +146,11 @@ def build_window():
 
 def main():
     global files
-    files = list_images(FOLDER, is_output)
+    files = list_images(FOLDER)
     if not files:
         print(f"No images found in {FOLDER}")
         return
     ask_frame_size()
-    os.makedirs(OUTPUT_FOLDER, exist_ok=True)
     build_window()
     root.after(0, show_image)
     root.mainloop()

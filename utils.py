@@ -3,27 +3,20 @@ import tkinter as tk
 from PIL import Image, ImageOps, ImageTk
 
 EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
+SUFFIX = "_c"
 BACKGROUND = (255, 255, 255)
 SCREEN_FRACTION_W = 0.9
 SCREEN_FRACTION_H = 0.8
 JPEG_QUALITY = 95
 CANVAS_COLOR = "#505050"
 
-def is_readable(path):
-    try:
-        with Image.open(path):
-            return True
-    except OSError:
-        return False
+def list_images(folder):
+    paths = [os.path.join(folder, name) for name in sorted(os.listdir(folder)) if name.lower().endswith(EXTENSIONS)]
+    return [path for path in paths if os.path.isfile(path)]
 
-def list_images(folder, exclude=None):
-    result = []
-    for name in sorted(os.listdir(folder)):
-        stem, ext = os.path.splitext(name)
-        path = os.path.join(folder, name)
-        if ext.lower() in EXTENSIONS and not (exclude and exclude(stem)) and os.path.isfile(path) and is_readable(path):
-            result.append(path)
-    return result
+def output_path(path, tag=""):
+    stem, ext = os.path.splitext(path)
+    return f"{stem}{SUFFIX}{tag}{ext}"
 
 def load_image(path):
     with Image.open(path) as opened:
