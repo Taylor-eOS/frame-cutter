@@ -70,7 +70,8 @@ def draw_box():
         return
     left, top, right, bottom = fitted
     canvas.coords(final_id, left * scale, top * scale, right * scale, bottom * scale)
-    status.set(f"Selection {x2 - x1}x{y2 - y1}   Cut {right - left}x{bottom - top}")
+    #status.set(f"Selection {x2 - x1}x{y2 - y1}   Cut {right - left}x{bottom - top}")
+    status.set(f"Cut {right - left}x{bottom - top}")
 
 def set_box(a, b):
     global box
