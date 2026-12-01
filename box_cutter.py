@@ -4,7 +4,8 @@ import tkinter as tk
 from utils import add_button, create_window, fit_scale, list_images, load_image, make_photo, output_path, save_image
 
 MULTIPLE = 32
-FOLDER = os.path.dirname(os.path.abspath(__file__))
+#FOLDER = os.path.dirname(os.path.abspath(__file__))
+FOLDER = os.path.expanduser("~/Desktop")
 DRAWN_COLOR = "#ffd000"
 BOX_COLOR = "#ff2020"
 files = []
