@@ -19,6 +19,7 @@ box = None
 root = None
 canvas = None
 status = None
+square = None
 drawn_id = None
 final_id = None
 
@@ -50,8 +51,13 @@ def fit_box(width, height):
     limit_h = height // MULTIPLE * MULTIPLE
     if limit_w == 0 or limit_h == 0:
         return None
-    out_w = min(math.ceil((x2 - x1) / MULTIPLE) * MULTIPLE, limit_w)
-    out_h = min(math.ceil((y2 - y1) / MULTIPLE) * MULTIPLE, limit_h)
+    out_w = math.ceil((x2 - x1) / MULTIPLE) * MULTIPLE
+    out_h = math.ceil((y2 - y1) / MULTIPLE) * MULTIPLE
+    if square.get():
+        out_w = out_h = max(out_w, out_h)
+        limit_w = limit_h = min(limit_w, limit_h)
+    out_w = min(out_w, limit_w)
+    out_h = min(out_h, limit_h)
     left = max(0, min(round((x1 + x2) / 2 - out_w / 2), width - out_w))
     top = max(0, min(round((y1 + y2) / 2 - out_h / 2), height - out_h))
     return left, top, left + out_w, top + out_h
@@ -99,6 +105,10 @@ def clear_box():
     box = None
     draw_box()
 
+def toggle_square():
+    square.set(not square.get())
+    draw_box()
+
 def cut_image(path):
     fitted = fit_box(reference.width, reference.height)
     if fitted is None:
@@ -137,17 +147,19 @@ def skip():
     advance()
 
 def build_window():
-    global root, canvas, status
+    global root, canvas, status, square
     root, canvas, bar = create_window()
     status = tk.StringVar()
+    square = tk.BooleanVar(value=False)
     add_button(bar, "Cut image", confirm)
     add_button(bar, "Skip", skip)
-    add_button(bar, "Clear", clear_box)
+    tk.Checkbutton(bar, text="Square", variable=square, command=draw_box, takefocus=False).pack(side="left", padx=(10, 0))
     tk.Label(bar, textvariable=status).pack(side="left", padx=10)
     canvas.bind("<Button-1>", on_press)
     canvas.bind("<B1-Motion>", on_drag)
     root.bind("<Return>", lambda event: confirm())
     root.bind("<Escape>", lambda event: clear_box())
+    root.bind("<s>", lambda event: toggle_square())
 
 def show_reference():
     global photo, scale, drawn_id, final_id, box
