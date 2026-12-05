@@ -3,7 +3,7 @@ import tkinter as tk
 from PIL import Image, ImageOps, ImageTk
 
 EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
-SUFFIX = "_c"
+SUFFIX = " cut"
 BACKGROUND = (255, 255, 255)
 SCREEN_FRACTION_W = 0.9
 SCREEN_FRACTION_H = 0.8
