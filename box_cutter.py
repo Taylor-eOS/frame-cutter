@@ -113,7 +113,9 @@ def cut_image(path):
     fitted = fit_box(reference.width, reference.height)
     if fitted is None:
         return None
-    save_image(reference.crop(fitted), output_path(path))
+    stem, extension = os.path.splitext(path)
+    sized_path = f"{stem} {fitted[2] - fitted[0]}{extension}"
+    save_image(reference.crop(fitted), output_path(sized_path))
     return fitted
 
 def advance():
