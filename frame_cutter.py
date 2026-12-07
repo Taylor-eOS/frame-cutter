@@ -1,7 +1,7 @@
 import os
 import tkinter as tk
 from PIL import Image
-from utils import BACKGROUND, SAVE_ERRORS, add_button, choose_images, create_window, fit_scale, load_image, make_photo, output_path, save_image
+from utils import BACKGROUND, add_button, choose_images, create_window, fit_scale, load_image, make_photo, output_path, save_image
 
 FRAME_SIZE = 768
 FOLDER = os.path.dirname(os.path.abspath(__file__))
@@ -29,10 +29,8 @@ offset_label = None
 def ask_frame_size():
     global FRAME_SIZE
     answer = input(f"Frame size in pixels ({FRAME_SIZE}): ").strip()
-    if answer.isdecimal() and int(answer) > 0:
+    if answer:
         FRAME_SIZE = int(answer)
-    elif answer:
-        print(f"Invalid value, using {FRAME_SIZE}")
 
 def compute_scale():
     return fit_scale(root, image.width + FRAME_SIZE, image.height + FRAME_SIZE)
@@ -64,15 +62,8 @@ def nudge(dx, dy):
 
 def show_image():
     global image, photo, scale, pad, frame_id, current_path, take
-    path = files[index]
-    try:
-        loaded = load_image(path)
-    except OSError:
-        print(f"Cannot open {path}")
-        advance()
-        return
-    image = loaded
-    current_path = path
+    current_path = files[index]
+    image = load_image(current_path)
     take = 0
     scale = compute_scale()
     pad = FRAME_SIZE / 2 * scale
@@ -82,7 +73,7 @@ def show_image():
     canvas.create_image(pad, pad, image=photo, anchor="nw")
     frame_id = canvas.create_rectangle(0, 0, 0, 0, outline=FRAME_COLOR, width=2)
     set_frame((image.width - FRAME_SIZE) // 2, (image.height - FRAME_SIZE) // 2)
-    status.set(f"{index + 1}/{len(files)}  {os.path.basename(path)}  {image.width}x{image.height}")
+    status.set(f"{index + 1}/{len(files)}  {os.path.basename(current_path)}  {image.width}x{image.height}")
 
 def advance():
     global index
@@ -99,26 +90,16 @@ def cut_frame():
         return frame
     return image.crop((max(fx, 0), max(fy, 0), min(fx + FRAME_SIZE, image.width), min(fy + FRAME_SIZE, image.height)))
 
-def write_frame(path):
-    try:
-        save_image(cut_frame(), path)
-    except SAVE_ERRORS as error:
-        status.set(f"Save failed: {error}")
-        return False
-    return True
-
 def save_take():
     global take
     path = output_path(current_path, take + 1)
-    if not write_frame(path):
-        return False
+    save_image(cut_frame(), path)
     take += 1
     status.set(f"Saved {os.path.basename(path)}")
-    return True
 
 def save_frame():
-    if save_take():
-        advance()
+    save_take()
+    advance()
 
 def save_again():
     save_take()
@@ -146,13 +127,10 @@ def build_window():
 
 def main():
     global FOLDER, files
-    chosen = choose_images(FOLDER)
-    if chosen is None:
-        return
-    FOLDER, files = chosen
+    FOLDER, files = choose_images(FOLDER)
     ask_frame_size()
     build_window()
-    root.after(0, show_image)
+    show_image()
     root.mainloop()
 
 if __name__ == "__main__":

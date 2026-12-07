@@ -1,7 +1,7 @@
 import os
 import math
 import tkinter as tk
-from utils import SAVE_ERRORS, add_button, choose_images, create_window, fit_scale, load_image, make_photo, output_path, save_image
+from utils import add_button, choose_images, create_window, fit_scale, load_image, make_photo, output_path, save_image
 
 MULTIPLE = 32
 #FOLDER = os.path.dirname(os.path.abspath(__file__))
@@ -24,23 +24,13 @@ drawn_id = None
 final_id = None
 
 def load_reference():
-    global reference, index
-    while index < len(files):
-        try:
-            reference = load_image(files[index])
-        except OSError:
-            print(f"Cannot open {files[index]}")
-            index += 1
-            continue
-        return True
-    return False
+    global reference
+    reference = load_image(files[index])
 
 def fit_box(width, height):
     x1, y1, x2, y2 = box
     limit_w = width // MULTIPLE * MULTIPLE
     limit_h = height // MULTIPLE * MULTIPLE
-    if limit_w == 0 or limit_h == 0:
-        return None
     out_w = math.ceil((x2 - x1) / MULTIPLE) * MULTIPLE
     out_h = math.ceil((y2 - y1) / MULTIPLE) * MULTIPLE
     if square.get():
@@ -60,12 +50,7 @@ def draw_box():
         return
     x1, y1, x2, y2 = box
     canvas.coords(drawn_id, x1 * scale, y1 * scale, x2 * scale, y2 * scale)
-    fitted = fit_box(reference.width, reference.height)
-    if fitted is None:
-        canvas.coords(final_id, 0, 0, 0, 0)
-        status.set(f"Image is smaller than {MULTIPLE}px")
-        return
-    left, top, right, bottom = fitted
+    left, top, right, bottom = fit_box(reference.width, reference.height)
     canvas.coords(final_id, left * scale, top * scale, right * scale, bottom * scale)
     #status.set(f"Selection {x2 - x1}x{y2 - y1}   Cut {right - left}x{bottom - top}")
     status.set(f"Cut {right - left}x{bottom - top}")
@@ -101,8 +86,6 @@ def toggle_square():
 
 def cut_image(path):
     fitted = fit_box(reference.width, reference.height)
-    if fitted is None:
-        return None
     stem, extension = os.path.splitext(path)
     sized_path = f"{stem}_{fitted[2] - fitted[0]}{extension}"
     save_image(reference.crop(fitted), output_path(sized_path))
@@ -111,10 +94,10 @@ def cut_image(path):
 def advance():
     global index
     index += 1
-    if load_reference():
-        show_reference()
-    else:
+    if index >= len(files):
         root.destroy()
+        return
+    show_reference()
 
 def confirm():
     global saved
@@ -122,14 +105,7 @@ def confirm():
         status.set("Draw a box first")
         return
     path = files[index]
-    try:
-        fitted = cut_image(path)
-    except SAVE_ERRORS as error:
-        status.set(f"Failed: {error}")
-        return
-    if fitted is None:
-        status.set(f"Image is smaller than {MULTIPLE}px")
-        return
+    fitted = cut_image(path)
     saved += 1
     print(f"{index + 1}/{len(files)}  {os.path.basename(path)}  {fitted[2] - fitted[0]}x{fitted[3] - fitted[1]}")
     advance()
@@ -155,6 +131,7 @@ def build_window():
 
 def show_reference():
     global photo, scale, drawn_id, final_id, box
+    load_reference()
     box = None
     root.title(f"Box cutter  {index + 1}/{len(files)}  {os.path.basename(files[index])}")
     scale = fit_scale(root, reference.width, reference.height)
@@ -168,13 +145,7 @@ def show_reference():
 
 def main():
     global FOLDER, files
-    chosen = choose_images(FOLDER)
-    if chosen is None:
-        return
-    FOLDER, files = chosen
-    if not load_reference():
-        print("No image could be opened")
-        return
+    FOLDER, files = choose_images(FOLDER)
     build_window()
     show_reference()
     root.mainloop()
