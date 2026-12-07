@@ -3,16 +3,29 @@ import tkinter as tk
 from PIL import Image, ImageOps, ImageTk
 
 EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
-SUFFIX = " cut"
+SUFFIX = "_cut"
 BACKGROUND = (255, 255, 255)
 SCREEN_FRACTION_W = 0.9
 SCREEN_FRACTION_H = 0.8
 JPEG_QUALITY = 95
 CANVAS_COLOR = "#505050"
+SAVE_ERRORS = (OSError, ValueError, SystemError)
 
 def list_images(folder):
     paths = [os.path.join(folder, name) for name in sorted(os.listdir(folder)) if name.lower().endswith(EXTENSIONS)]
     return [path for path in paths if os.path.isfile(path)]
+
+def choose_images(default):
+    answer = input(f"Folder with images ({default}): ").strip().strip("'\"")
+    folder = os.path.abspath(os.path.expanduser(answer)) if answer else default
+    if not os.path.isdir(folder):
+        print(f"Not a folder: {folder}")
+        return None
+    paths = list_images(folder)
+    if not paths:
+        print(f"No images found in {folder}")
+        return None
+    return folder, paths
 
 def output_path(path, tag=""):
     stem, ext = os.path.splitext(path)

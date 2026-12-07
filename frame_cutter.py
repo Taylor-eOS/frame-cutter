@@ -1,7 +1,7 @@
 import os
 import tkinter as tk
 from PIL import Image
-from utils import BACKGROUND, add_button, create_window, fit_scale, list_images, load_image, make_photo, output_path, save_image
+from utils import BACKGROUND, SAVE_ERRORS, add_button, choose_images, create_window, fit_scale, load_image, make_photo, output_path, save_image
 
 FRAME_SIZE = 768
 FOLDER = os.path.dirname(os.path.abspath(__file__))
@@ -102,7 +102,7 @@ def cut_frame():
 def write_frame(path):
     try:
         save_image(cut_frame(), path)
-    except (OSError, ValueError, SystemError) as error:
+    except SAVE_ERRORS as error:
         status.set(f"Save failed: {error}")
         return False
     return True
@@ -145,11 +145,11 @@ def build_window():
         root.bind(f"<Shift-{key}>", lambda event, dx=dx, dy=dy: nudge(dx * NUDGE_FAST, dy * NUDGE_FAST))
 
 def main():
-    global files
-    files = list_images(FOLDER)
-    if not files:
-        print(f"No images found in {FOLDER}")
+    global FOLDER, files
+    chosen = choose_images(FOLDER)
+    if chosen is None:
         return
+    FOLDER, files = chosen
     ask_frame_size()
     build_window()
     root.after(0, show_image)

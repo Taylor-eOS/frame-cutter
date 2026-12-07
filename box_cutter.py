@@ -1,7 +1,7 @@
 import os
 import math
 import tkinter as tk
-from utils import add_button, create_window, fit_scale, list_images, load_image, make_photo, output_path, save_image
+from utils import SAVE_ERRORS, add_button, choose_images, create_window, fit_scale, load_image, make_photo, output_path, save_image
 
 MULTIPLE = 32
 #FOLDER = os.path.dirname(os.path.abspath(__file__))
@@ -22,16 +22,6 @@ status = None
 square = None
 drawn_id = None
 final_id = None
-
-def ask_folder():
-    global FOLDER
-    answer = input(f"Folder with images ({FOLDER}): ").strip().strip("'\"")
-    if answer:
-        FOLDER = os.path.abspath(os.path.expanduser(answer))
-    if not os.path.isdir(FOLDER):
-        print(f"Not a folder: {FOLDER}")
-        return False
-    return True
 
 def load_reference():
     global reference, index
@@ -114,7 +104,7 @@ def cut_image(path):
     if fitted is None:
         return None
     stem, extension = os.path.splitext(path)
-    sized_path = f"{stem} {fitted[2] - fitted[0]}{extension}"
+    sized_path = f"{stem}_{fitted[2] - fitted[0]}{extension}"
     save_image(reference.crop(fitted), output_path(sized_path))
     return fitted
 
@@ -134,7 +124,7 @@ def confirm():
     path = files[index]
     try:
         fitted = cut_image(path)
-    except (OSError, ValueError, SystemError) as error:
+    except SAVE_ERRORS as error:
         status.set(f"Failed: {error}")
         return
     if fitted is None:
@@ -152,7 +142,7 @@ def build_window():
     global root, canvas, status, square
     root, canvas, bar = create_window()
     status = tk.StringVar()
-    square = tk.BooleanVar(value=False)
+    square = tk.BooleanVar(value=True)
     add_button(bar, "Cut image", confirm)
     add_button(bar, "Skip", skip)
     tk.Checkbutton(bar, text="Square", variable=square, command=draw_box, takefocus=False).pack(side="left", padx=(10, 0))
@@ -177,13 +167,11 @@ def show_reference():
     draw_box()
 
 def main():
-    global files
-    if not ask_folder():
+    global FOLDER, files
+    chosen = choose_images(FOLDER)
+    if chosen is None:
         return
-    files = list_images(FOLDER)
-    if not files:
-        print(f"No images found in {FOLDER}")
-        return
+    FOLDER, files = chosen
     if not load_reference():
         print("No image could be opened")
         return
