@@ -46,7 +46,7 @@ def draw_box():
     if box is None:
         canvas.coords(drawn_id, 0, 0, 0, 0)
         canvas.coords(final_id, 0, 0, 0, 0)
-        status.set("Draw a box on the image")
+        status.set("")
         return
     x1, y1, x2, y2 = box
     canvas.coords(drawn_id, x1 * scale, y1 * scale, x2 * scale, y2 * scale)
@@ -126,6 +126,7 @@ def build_window():
     canvas.bind("<Button-1>", on_press)
     canvas.bind("<B1-Motion>", on_drag)
     root.bind("<Return>", lambda event: confirm())
+    root.bind("<space>", lambda event: skip())
     root.bind("<Escape>", lambda event: clear_box())
     root.bind("<s>", lambda event: toggle_square())
 
