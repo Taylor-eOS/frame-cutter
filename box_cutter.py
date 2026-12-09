@@ -5,7 +5,7 @@ from utils import add_button, add_status, choose_images, create_window, fit_scal
 
 MULTIPLE = 32
 #FOLDER = os.path.dirname(os.path.abspath(__file__))
-FOLDER = os.path.expanduser("~/Desktop/b")
+FOLDER = os.path.expanduser("~/Desktop")
 DRAWN_COLOR = "#ffd000"
 BOX_COLOR = "#ff2020"
 files = []
