@@ -1,11 +1,11 @@
 import os
 import math
 import tkinter as tk
-from utils import add_button, choose_images, create_window, fit_scale, load_image, make_photo, output_path, save_image
+from utils import add_button, add_status, choose_images, create_window, fit_scale, load_image, make_photo, output_path, save_image, show_photo
 
 MULTIPLE = 32
 #FOLDER = os.path.dirname(os.path.abspath(__file__))
-FOLDER = os.path.expanduser("~/Desktop")
+FOLDER = os.path.expanduser("~/Desktop/b")
 DRAWN_COLOR = "#ffd000"
 BOX_COLOR = "#ff2020"
 files = []
@@ -20,8 +20,6 @@ root = None
 canvas = None
 status = None
 square = None
-drawn_id = None
-final_id = None
 
 def load_reference():
     global reference
@@ -44,14 +42,14 @@ def fit_box(width, height):
 
 def draw_box():
     if box is None:
-        canvas.coords(drawn_id, 0, 0, 0, 0)
-        canvas.coords(final_id, 0, 0, 0, 0)
+        canvas.coords("drawn", 0, 0, 0, 0)
+        canvas.coords("final", 0, 0, 0, 0)
         status.set("")
         return
     x1, y1, x2, y2 = box
-    canvas.coords(drawn_id, x1 * scale, y1 * scale, x2 * scale, y2 * scale)
+    canvas.coords("drawn", x1 * scale, y1 * scale, x2 * scale, y2 * scale)
     left, top, right, bottom = fit_box(reference.width, reference.height)
-    canvas.coords(final_id, left * scale, top * scale, right * scale, bottom * scale)
+    canvas.coords("final", left * scale, top * scale, right * scale, bottom * scale)
     #status.set(f"Selection {x2 - x1}x{y2 - y1}   Cut {right - left}x{bottom - top}")
     status.set(f"Cut {right - left}x{bottom - top}")
 
@@ -117,12 +115,11 @@ def skip():
 def build_window():
     global root, canvas, status, square
     root, canvas, bar = create_window()
-    status = tk.StringVar()
     square = tk.BooleanVar(value=True)
     add_button(bar, "Cut image", confirm)
     add_button(bar, "Skip", skip)
     tk.Checkbutton(bar, text="Square", variable=square, command=draw_box, takefocus=False).pack(side="left", padx=(10, 0))
-    tk.Label(bar, textvariable=status).pack(side="left", padx=10)
+    status = add_status(bar)
     canvas.bind("<Button-1>", on_press)
     canvas.bind("<B1-Motion>", on_drag)
     root.bind("<Return>", lambda event: confirm())
@@ -131,26 +128,24 @@ def build_window():
     root.bind("<s>", lambda event: toggle_square())
 
 def show_reference():
-    global photo, scale, drawn_id, final_id, box
+    global photo, scale, box
     load_reference()
     box = None
     root.title(f"Box cutter  {index + 1}/{len(files)}  {os.path.basename(files[index])}")
     scale = fit_scale(root, reference.width, reference.height)
     photo = make_photo(reference, scale)
-    canvas.delete("all")
-    canvas.config(width=photo.width(), height=photo.height())
-    canvas.create_image(0, 0, image=photo, anchor="nw")
-    drawn_id = canvas.create_rectangle(0, 0, 0, 0, outline=DRAWN_COLOR, dash=(4, 4))
-    final_id = canvas.create_rectangle(0, 0, 0, 0, outline=BOX_COLOR, width=2)
+    show_photo(canvas, photo, photo.width(), photo.height())
+    canvas.create_rectangle(0, 0, 0, 0, outline=DRAWN_COLOR, dash=(4, 4), tags="drawn")
+    canvas.create_rectangle(0, 0, 0, 0, outline=BOX_COLOR, width=2, tags="final")
     draw_box()
 
 def main():
-    global FOLDER, files
-    FOLDER, files = choose_images(FOLDER)
+    global files
+    folder, files = choose_images(FOLDER)
     build_window()
     show_reference()
     root.mainloop()
-    print(f"Saved {saved} of {len(files)} images to {FOLDER}")
+    print(f"Saved {saved} of {len(files)} images to {folder}")
 
 if __name__ == "__main__":
     main()

@@ -7,7 +7,7 @@ SUFFIX = "_cut"
 BACKGROUND = (255, 255, 255)
 SCREEN_FRACTION_W = 0.9
 SCREEN_FRACTION_H = 0.8
-JPEG_QUALITY = 95
+JPEG_QUALITY = 100
 CANVAS_COLOR = "#505050"
 
 def list_images(folder):
@@ -53,3 +53,13 @@ def create_window():
 def add_button(bar, text, command):
     padx = (6, 0) if bar.winfo_children() else 0
     tk.Button(bar, text=text, command=command, takefocus=False).pack(side="left", padx=padx)
+
+def add_status(bar):
+    status = tk.StringVar()
+    tk.Label(bar, textvariable=status).pack(side="left", padx=10)
+    return status
+
+def show_photo(canvas, photo, width, height, pad=0):
+    canvas.config(width=width, height=height)
+    canvas.delete("all")
+    canvas.create_image(pad, pad, image=photo, anchor="nw")
